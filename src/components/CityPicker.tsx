@@ -1,13 +1,16 @@
 "use client";
 
-import { useState } from "react";
-import { CITIES, DEFAULT_CITY_ID, getCityById, type CityId } from "@/lib/cities";
+import { CITIES, getCityById, type CityId } from "@/lib/cities";
+
+interface CityPickerProps {
+  readonly selectedCityId: CityId;
+  readonly onSelectCity: (cityId: CityId) => void;
+}
 
 /**
  * Interactive city selector backed by the centralized GTA city configuration.
  */
-export function CityPicker() {
-  const [selectedCityId, setSelectedCityId] = useState<CityId>(DEFAULT_CITY_ID);
+export function CityPicker({ selectedCityId, onSelectCity }: CityPickerProps) {
   const selectedCity = getCityById(selectedCityId);
 
   return (
@@ -31,7 +34,7 @@ export function CityPicker() {
                 key={city.id}
                 type="button"
                 aria-pressed={isSelected}
-                onClick={() => setSelectedCityId(city.id)}
+                onClick={() => onSelectCity(city.id)}
                 className={`min-h-11 rounded-lg border px-4 py-2.5 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-900 dark:focus-visible:outline-zinc-100 ${
                   isSelected
                     ? "border-zinc-900 bg-zinc-900 text-white dark:border-zinc-100 dark:bg-zinc-100 dark:text-zinc-900"

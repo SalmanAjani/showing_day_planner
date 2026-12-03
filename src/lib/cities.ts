@@ -62,9 +62,15 @@ export const CITIES: readonly CityConfig[] = [
 export const DEFAULT_CITY_ID: CityId = "toronto";
 
 /**
+ * Returns the city configuration matching the given ID, or undefined if not found.
+ */
+export function findCityById(id: string): CityConfig | undefined {
+  return CITIES.find((city) => city.id === id);
+}
+
+/**
  * Returns the city configuration matching the given ID, falling back to the default city.
  */
 export function getCityById(id: CityId): CityConfig {
-  const match = CITIES.find((city) => city.id === id);
-  return match ?? CITIES[0];
+  return findCityById(id) ?? CITIES[0];
 }
