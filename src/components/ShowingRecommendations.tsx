@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { getCityById, type CityId } from "@/lib/cities";
 import {
   generateShowingRecommendations,
@@ -162,6 +162,8 @@ function RecommendationCard({ item }: { readonly item: ShowingRecommendation }) 
   );
 }
 
+const DEFAULT_VISIBLE_RECOMMENDATIONS = 5;
+
 /**
  * Displays ranked showing time-slot recommendations for the currently selected city.
  */
@@ -170,7 +172,9 @@ export function ShowingRecommendations({
   state,
   onRetry,
 }: ShowingRecommendationsProps) {
+  const [expandedCityId, setExpandedCityId] = useState<CityId | null>(null);
   const selectedCity = getCityById(selectedCityId);
+  const isExpanded = expandedCityId === selectedCityId;
 
   const forecastForCity =
     state.status === "success" && state.data.cityId === selectedCityId
@@ -183,6 +187,13 @@ export function ShowingRecommendations({
     }
     return generateShowingRecommendations(forecastForCity);
   }, [forecastForCity]);
+
+  const hasMoreRecommendations =
+    recommendations.length > DEFAULT_VISIBLE_RECOMMENDATIONS;
+  const visibleRecommendations =
+    isExpanded || !hasMoreRecommendations
+      ? recommendations
+      : recommendations.slice(0, DEFAULT_VISIBLE_RECOMMENDATIONS);
 
   return (
     <section
@@ -243,14 +254,33 @@ export function ShowingRecommendations({
       )}
 
       {forecastForCity && recommendations.length > 0 && (
-        <ol className="space-y-3">
-          {recommendations.map((item) => (
-            <RecommendationCard
-              key={`${item.cityId}-${item.date}-${item.slotId}`}
-              item={item}
-            />
-          ))}
-        </ol>
+        <div className="space-y-4">
+          <ol className="space-y-3">
+            {visibleRecommendations.map((item) => (
+              <RecommendationCard
+                key={`${item.cityId}-${item.date}-${item.slotId}`}
+                item={item}
+              />
+            ))}
+          </ol>
+
+          {hasMoreRecommendations && (
+            <div className="flex justify-center">
+              <button
+                type="button"
+                aria-expanded={isExpanded}
+                onClick={() =>
+                  setExpandedCityId(isExpanded ? null : selectedCityId)
+                }
+                className="min-h-11 rounded-lg border border-zinc-300 bg-white px-4 py-2 text-sm font-medium text-zinc-800 transition-colors hover:border-zinc-400 hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:border-zinc-500 dark:hover:bg-zinc-800"
+              >
+                {isExpanded
+                  ? "Show top 5 recommendations"
+                  : `View all recommendations (${recommendations.length})`}
+              </button>
+            </div>
+          )}
+        </div>
       )}
     </section>
   );

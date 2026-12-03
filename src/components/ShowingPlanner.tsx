@@ -1,19 +1,13 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { BookShowingForm } from "@/components/BookShowingForm";
 import { CityPicker } from "@/components/CityPicker";
 import {
   ShowingRecommendations,
   type ForecastState,
 } from "@/components/ShowingRecommendations";
-import {
-  UpcomingShowings,
-  type ShowingsListState,
-} from "@/components/UpcomingShowings";
 import { WeatherForecast } from "@/components/WeatherForecast";
 import { DEFAULT_CITY_ID, type CityId } from "@/lib/cities";
-import type { ShowingRow } from "@/lib/supabase/server";
 import type { CityWeatherForecast } from "@/lib/weather";
 
 const STALE_TIME_FORMATTER = new Intl.DateTimeFormat("en-CA", {
@@ -33,7 +27,7 @@ function formatFetchedTime(iso: string): string {
 }
 
 /**
- * Coordinates city selection, forecast fetching, and showing recommendations.
+ * Coordinates city selection, 7-day forecast display, and showing recommendations on `/`.
  */
 export function ShowingPlanner() {
   const [selectedCityId, setSelectedCityId] = useState<CityId>(DEFAULT_CITY_ID);
@@ -43,66 +37,9 @@ export function ShowingPlanner() {
   const [retryToken, setRetryToken] = useState(0);
   const activeRequestRef = useRef(0);
 
-  const [showingsState, setShowingsState] = useState<ShowingsListState>({
-    status: "loading",
-  });
-  const [showingsRefreshToken, setShowingsRefreshToken] = useState(0);
-
   const handleRetry = useCallback(() => {
     setRetryToken((prev) => prev + 1);
   }, []);
-
-  const refreshShowings = useCallback(() => {
-    setShowingsRefreshToken((prev) => prev + 1);
-  }, []);
-
-  const handleRetryShowings = useCallback(() => {
-    setShowingsState({ status: "loading" });
-    setShowingsRefreshToken((prev) => prev + 1);
-  }, []);
-
-  useEffect(() => {
-    const controller = new AbortController();
-
-    async function loadShowings() {
-      try {
-        const response = await fetch("/api/showings", {
-          signal: controller.signal,
-          cache: "no-store",
-        });
-        const payload = (await response.json().catch(() => null)) as
-          | { showings?: ShowingRow[]; error?: string }
-          | null;
-
-        if (controller.signal.aborted) return;
-
-        if (!response.ok || !payload || !Array.isArray(payload.showings)) {
-          setShowingsState({
-            status: "error",
-            message:
-              payload?.error ??
-              `Unable to load upcoming showings (HTTP ${response.status}).`,
-          });
-          return;
-        }
-
-        setShowingsState({ status: "success", showings: payload.showings });
-      } catch (error) {
-        if (controller.signal.aborted) return;
-        const message =
-          error instanceof Error
-            ? error.message
-            : "Network error while loading upcoming showings.";
-        setShowingsState({ status: "error", message });
-      }
-    }
-
-    void loadShowings();
-
-    return () => {
-      controller.abort();
-    };
-  }, [showingsRefreshToken]);
 
   useEffect(() => {
     const requestId = activeRequestRef.current + 1;
@@ -205,20 +142,12 @@ export function ShowingPlanner() {
           </button>
         </div>
       )}
-      <ShowingRecommendations
+      <WeatherForecast
         selectedCityId={selectedCityId}
         state={forecastState}
         onRetry={handleRetry}
       />
-      <BookShowingForm
-        selectedCityId={selectedCityId}
-        onBookingCreated={refreshShowings}
-      />
-      <UpcomingShowings
-        state={showingsState}
-        onRetry={handleRetryShowings}
-      />
-      <WeatherForecast
+      <ShowingRecommendations
         selectedCityId={selectedCityId}
         state={forecastState}
         onRetry={handleRetry}
