@@ -8,13 +8,13 @@ A web application that helps Greater Toronto Area (GTA) real estate agents plan 
 
 ### Main Features
 
-1. **City picker**
-2. **7-day weather forecast**
-3. **Showing recommendations**
-4. **Supabase Weather Caching**
-5. **Showing Management & Deterioration Warnings**
-6. **Booking form**
-7. **Upcoming saved showings list**
+- **City picker**
+- **7-day weather forecast**
+- **Showing recommendations**
+- **Supabase Weather Caching**
+- **Showing Management & Deterioration Warnings**
+- **Booking form**
+- **Upcoming saved showings list**
 
 ### Technologies Used
 
@@ -112,6 +112,9 @@ The idea is to interpret forecast timestamps and showing dates in Toronto local 
 - When the data is loading - Simple, show a loading indicator.
 - If the weather API is slow or down - First we check cached data if available and clearly mark it as potentially outdated. If no usable data exists, display a friendly error with a retry option.
 - If there is no data - Show an unavailable state instead of fabricated weather data or recommendations.
+
+### 4. How often does the app really need to call the weather API?
+The app caches weather forecasts in Supabase for one hour per city. It calls Open-Meteo only when a city's cache is missing or expired, and reuses cached data for subsequent requests. If refreshing fails, it falls back to cached data when available, clearly marking it as potentially outdated.
 
 ---
 
