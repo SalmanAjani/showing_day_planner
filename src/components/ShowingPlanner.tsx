@@ -6,7 +6,11 @@ import {
   ShowingRecommendations,
   type ForecastState,
 } from "@/components/ShowingRecommendations";
+import { WeatherCacheDetails } from "@/components/WeatherCacheDetails";
 import { WeatherForecast } from "@/components/WeatherForecast";
+
+const SHOW_CACHE_DIAGNOSTICS =
+  process.env.NEXT_PUBLIC_SHOW_CACHE_DIAGNOSTICS === "true";
 import { DEFAULT_CITY_ID, type CityId } from "@/lib/cities";
 import type { CityWeatherForecast } from "@/lib/weather";
 
@@ -147,6 +151,12 @@ export function ShowingPlanner() {
         state={forecastState}
         onRetry={handleRetry}
       />
+      {SHOW_CACHE_DIAGNOSTICS && (
+        <WeatherCacheDetails
+          selectedCityId={selectedCityId}
+          state={forecastState}
+        />
+      )}
       <ShowingRecommendations
         selectedCityId={selectedCityId}
         state={forecastState}

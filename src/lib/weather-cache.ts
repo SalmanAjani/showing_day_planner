@@ -45,6 +45,7 @@ export interface WeatherCacheDeps {
 interface CachedRowResult {
   readonly forecast: CityWeatherForecast;
   readonly fetchedAt: string;
+  readonly expiresAtIso: string;
   readonly expiresAtMs: number;
 }
 
@@ -66,7 +67,8 @@ async function readWeatherCache(
     return null;
   }
 
-  const expiresAtMs = Date.parse(String(data.expires_at));
+  const expiresAtRaw = String(data.expires_at);
+  const expiresAtMs = Date.parse(expiresAtRaw);
   const fetchedAt =
     typeof data.fetched_at === "string"
       ? data.fetched_at
@@ -79,6 +81,7 @@ async function readWeatherCache(
   return {
     forecast: data.forecast_data,
     fetchedAt,
+    expiresAtIso: new Date(expiresAtMs).toISOString(),
     expiresAtMs,
   };
 }
@@ -139,6 +142,12 @@ export async function getCachedCityForecast(
       ...cached.forecast,
       fetchedAt: cached.fetchedAt,
       cacheStatus: "cached",
+      cacheDetails: {
+        outcome: "cache_hit",
+        fetchedAt: cached.fetchedAt,
+        expiresAt: cached.expiresAtIso,
+        cacheWriteSucceeded: null,
+      },
     };
   }
 
@@ -151,6 +160,7 @@ export async function getCachedCityForecast(
     const fetchedAtIso = fetchedAtDate.toISOString();
     const expiresAtIso = calculateCacheExpiresAt(fetchedAtDate, ttlMs);
 
+    let cacheWriteSucceeded = false;
     if (supabase) {
       try {
         await writeWeatherCache(
@@ -160,15 +170,28 @@ export async function getCachedCityForecast(
           fetchedAtIso,
           expiresAtIso
         );
+        cacheWriteSucceeded = true;
       } catch {
-        // Cache write failures should not fail the user's weather request.
+        cacheWriteSucceeded = false;
       }
     }
+
+    const outcome = cacheWriteSucceeded
+      ? cached
+        ? "cache_expired"
+        : "cache_miss"
+      : "fresh_not_cached";
 
     return {
       ...fresh,
       fetchedAt: fetchedAtIso,
       cacheStatus: "fresh",
+      cacheDetails: {
+        outcome,
+        fetchedAt: fetchedAtIso,
+        expiresAt: cacheWriteSucceeded ? expiresAtIso : null,
+        cacheWriteSucceeded,
+      },
     };
   } catch {
     if (cached) {
@@ -176,6 +199,12 @@ export async function getCachedCityForecast(
         ...cached.forecast,
         fetchedAt: cached.fetchedAt,
         cacheStatus: "stale",
+        cacheDetails: {
+          outcome: "stale_fallback",
+          fetchedAt: cached.fetchedAt,
+          expiresAt: cached.expiresAtIso,
+          cacheWriteSucceeded: null,
+        },
       };
     }
 

@@ -105,6 +105,12 @@ describe("weather cache integration", () => {
     expect(result.cacheStatus).toBe("cached");
     expect(result.cityId).toBe("toronto");
     expect(result.fetchedAt).toBe("2026-06-10T12:00:00.000Z");
+    expect(result.cacheDetails).toEqual({
+      outcome: "cache_hit",
+      fetchedAt: "2026-06-10T12:00:00.000Z",
+      expiresAt: "2026-06-10T13:00:00.000Z",
+      cacheWriteSucceeded: null,
+    });
   });
 
   it("2. fetches and stores fresh forecast when cache is missing", async () => {
@@ -133,6 +139,12 @@ describe("weather cache integration", () => {
       { onConflict: "city_id" }
     );
     expect(result.cacheStatus).toBe("fresh");
+    expect(result.cacheDetails).toEqual({
+      outcome: "cache_miss",
+      fetchedAt: "2026-06-10T14:00:00.000Z",
+      expiresAt: "2026-06-10T15:00:00.000Z",
+      cacheWriteSucceeded: true,
+    });
   });
 
   it("3. refreshes expired cache from Open-Meteo and updates Supabase", async () => {
@@ -165,6 +177,12 @@ describe("weather cache integration", () => {
     expect(upsertSpy).toHaveBeenCalledTimes(1);
     expect(result.cacheStatus).toBe("fresh");
     expect(result.fetchedAt).toBe("2026-06-10T12:05:00.000Z");
+    expect(result.cacheDetails).toEqual({
+      outcome: "cache_expired",
+      fetchedAt: "2026-06-10T12:05:00.000Z",
+      expiresAt: "2026-06-10T13:05:00.000Z",
+      cacheWriteSucceeded: true,
+    });
   });
 
   it("4. falls back to stale cached forecast when Open-Meteo fails", async () => {
@@ -194,6 +212,12 @@ describe("weather cache integration", () => {
     expect(result.cacheStatus).toBe("stale");
     expect(result.fetchedAt).toBe("2026-06-10T09:00:00.000Z");
     expect(result.cityId).toBe("toronto");
+    expect(result.cacheDetails).toEqual({
+      outcome: "stale_fallback",
+      fetchedAt: "2026-06-10T09:00:00.000Z",
+      expiresAt: "2026-06-10T10:00:00.000Z",
+      cacheWriteSucceeded: null,
+    });
   });
 
   it("5. throws a safe error when Open-Meteo fails and no cached data exists", async () => {
@@ -238,6 +262,12 @@ describe("weather cache integration", () => {
     expect(upsertSpy).toHaveBeenCalledTimes(1);
     expect(result.cacheStatus).toBe("fresh");
     expect(result.cityId).toBe("toronto");
+    expect(result.cacheDetails).toEqual({
+      outcome: "fresh_not_cached",
+      fetchedAt: "2026-06-10T12:00:00.000Z",
+      expiresAt: null,
+      cacheWriteSucceeded: false,
+    });
   });
 
   it("7. rejects missing or invalid city query parameter with HTTP 400", async () => {

@@ -40,6 +40,20 @@ export interface HourlyForecastItem {
 
 export type CacheStatus = "fresh" | "cached" | "stale";
 
+export type CacheOperationOutcome =
+  | "cache_hit"
+  | "cache_miss"
+  | "cache_expired"
+  | "stale_fallback"
+  | "fresh_not_cached";
+
+export interface WeatherCacheDiagnostics {
+  readonly outcome: CacheOperationOutcome;
+  readonly fetchedAt: string;
+  readonly expiresAt: string | null;
+  readonly cacheWriteSucceeded: boolean | null;
+}
+
 export interface CityWeatherForecast {
   readonly cityId: CityId;
   readonly cityName: string;
@@ -48,6 +62,7 @@ export interface CityWeatherForecast {
   readonly hourly: readonly HourlyForecastItem[];
   readonly fetchedAt: string;
   readonly cacheStatus?: CacheStatus;
+  readonly cacheDetails?: WeatherCacheDiagnostics;
 }
 
 interface OpenMeteoDailyRaw {
