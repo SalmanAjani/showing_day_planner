@@ -100,10 +100,10 @@ There are also planned automated tests for different weather conditions, missing
 For this, all six cities — Brampton, Mississauga, Toronto, Vaughan, Oakville, and Milton — have been configured to use the America/Toronto timezone.
 
 Four showing slots have been defined:
-Morning -> 10 AM–12 PM
-Midday -> 12–2 PM
-Afternoon -> 2–4 PM
-Late afternoon -> 4–6 PM
+- Morning -> 10 AM–12 PM
+- Midday -> 12–2 PM
+- Afternoon -> 2–4 PM
+- Late afternoon -> 4–6 PM
 
 The idea is to interpret forecast timestamps and showing dates in Toronto local time rather than relying on the server's timezone or assuming all timestamps are UTC.
 
