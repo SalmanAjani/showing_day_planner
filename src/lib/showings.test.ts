@@ -342,4 +342,17 @@ describe("showings booking & listing", () => {
     expect(reloaded[0].property_address).toBe("88 Yonge St");
     expect(reloaded[0].city_id).toBe("toronto");
   });
+
+  it("9. rejects malformed JSON bodies in POST /api/showings with HTTP 400", async () => {
+    const res = await POST(
+      new Request("http://localhost/api/showings", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: "{not-valid-json",
+      })
+    );
+    expect(res.status).toBe(400);
+    const body = (await res.json()) as { error: string };
+    expect(body.error).toBe("Invalid JSON request body.");
+  });
 });

@@ -259,4 +259,26 @@ describe("weather cache integration", () => {
     expect(DEFAULT_WEATHER_CACHE_TTL_MS).toBe(3_600_000);
     expect(expiresAt).toBe("2026-06-11T00:30:00.000Z");
   });
+
+  it("9. proceeds to Open-Meteo when Supabase read fails instead of crashing or faking a cache hit", async () => {
+    const toronto = getCityById("toronto");
+    const freshForecast = makeSampleForecast(
+      "toronto",
+      "2026-06-10T12:00:00.000Z"
+    );
+    const { client } = createMockSupabase({
+      row: null,
+      readError: { message: "connection reset" },
+    });
+    const fetchForecast = vi.fn(async () => freshForecast);
+
+    const result = await getCachedCityForecast(toronto, {
+      getSupabaseClient: () => client,
+      fetchForecast,
+      now: () => new Date("2026-06-10T12:00:00.000Z"),
+    });
+
+    expect(fetchForecast).toHaveBeenCalledTimes(1);
+    expect(result.cacheStatus).toBe("fresh");
+  });
 });
