@@ -189,3 +189,14 @@ npm run build
 
 - No user authentication or multi-user access control (all bookings are shared in a single workspace).
 - Editing or deleting saved showings is not implemented in the UI.
+
+##  AI Usage
+I used Gemini 4 Hydrogen for code generation, debugging, and suggestions. I also used GPT for getting feedback on the design of the API. 
+
+Things it got wrong:
+- The UI was obviously not perfect in first go, required multiple corrections.
+- Caching logic wasn't ideal, had to be rewritten.
+
+## What I would do next
+- Work on better implementation of caching logic
+- Redo the upcoming showings flow, cause there seems to be some issues happening with it.
