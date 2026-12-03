@@ -38,6 +38,8 @@ export interface HourlyForecastItem {
   readonly windSpeed: number;
 }
 
+export type CacheStatus = "fresh" | "cached" | "stale";
+
 export interface CityWeatherForecast {
   readonly cityId: CityId;
   readonly cityName: string;
@@ -45,6 +47,7 @@ export interface CityWeatherForecast {
   readonly daily: readonly DailyForecastItem[];
   readonly hourly: readonly HourlyForecastItem[];
   readonly fetchedAt: string;
+  readonly cacheStatus?: CacheStatus;
 }
 
 interface OpenMeteoDailyRaw {
@@ -108,6 +111,29 @@ const WMO_WEATHER_CODES: Record<number, WeatherCondition> = {
  */
 export function getWeatherCondition(code: number): WeatherCondition {
   return WMO_WEATHER_CODES[code] ?? { label: "Mixed conditions", icon: "cloud" };
+}
+
+/**
+ * Validates that a cached JSONB payload matches the expected CityWeatherForecast shape.
+ */
+export function isValidCachedForecast(
+  value: unknown,
+  expectedCityId: CityId
+): value is CityWeatherForecast {
+  if (!value || typeof value !== "object") {
+    return false;
+  }
+  const candidate = value as Partial<CityWeatherForecast>;
+  return (
+    candidate.cityId === expectedCityId &&
+    typeof candidate.cityName === "string" &&
+    candidate.timezone === "America/Toronto" &&
+    typeof candidate.fetchedAt === "string" &&
+    Array.isArray(candidate.daily) &&
+    candidate.daily.length > 0 &&
+    Array.isArray(candidate.hourly) &&
+    candidate.hourly.length > 0
+  );
 }
 
 function isStringArray(value: unknown): value is string[] {

@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { findCityById } from "@/lib/cities";
-import { fetchCityForecast } from "@/lib/weather";
+import { getCachedCityForecast } from "@/lib/weather-cache";
 
 export async function GET(request: Request): Promise<NextResponse> {
   const { searchParams } = new URL(request.url);
@@ -22,11 +22,13 @@ export async function GET(request: Request): Promise<NextResponse> {
   }
 
   try {
-    const forecast = await fetchCityForecast(city);
+    const forecast = await getCachedCityForecast(city);
     return NextResponse.json(forecast, { status: 200 });
   } catch (error) {
     const message =
-      error instanceof Error ? error.message : "Failed to load weather forecast.";
+      error instanceof Error
+        ? error.message
+        : "Weather forecast is temporarily unavailable.";
     return NextResponse.json({ error: message }, { status: 502 });
   }
 }
