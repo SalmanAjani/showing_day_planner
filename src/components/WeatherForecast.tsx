@@ -1,21 +1,17 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
 import { getCityById, type CityId } from "@/lib/cities";
+import type { ForecastState } from "@/components/ShowingRecommendations";
 import type {
-  CityWeatherForecast,
   DailyForecastItem,
   WeatherIconName,
 } from "@/lib/weather";
 
 interface WeatherForecastProps {
   readonly selectedCityId: CityId;
+  readonly state: ForecastState;
+  readonly onRetry: () => void;
 }
-
-type ForecastState =
-  | { readonly status: "loading" }
-  | { readonly status: "error"; readonly message: string }
-  | { readonly status: "success"; readonly data: CityWeatherForecast };
 
 const DAY_FORMATTER = new Intl.DateTimeFormat("en-CA", {
   weekday: "short",
@@ -193,77 +189,18 @@ function DailyForecastCard({ item }: { readonly item: DailyForecastItem }) {
 }
 
 /**
- * Fetches and renders the 7-day forecast for the selected GTA city.
+ * Renders the 7-day forecast for the selected GTA city.
  */
-export function WeatherForecast({ selectedCityId }: WeatherForecastProps) {
-  const [state, setState] = useState<ForecastState>({ status: "loading" });
-  const [retryToken, setRetryToken] = useState(0);
-  const activeRequestRef = useRef(0);
-
+export function WeatherForecast({
+  selectedCityId,
+  state,
+  onRetry,
+}: WeatherForecastProps) {
   const selectedCity = getCityById(selectedCityId);
-
-  useEffect(() => {
-    const requestId = activeRequestRef.current + 1;
-    activeRequestRef.current = requestId;
-    const controller = new AbortController();
-
-    async function loadForecast() {
-      setState({ status: "loading" });
-
-      try {
-        const response = await fetch(
-          `/api/weather?city=${encodeURIComponent(selectedCityId)}`,
-          {
-            signal: controller.signal,
-            cache: "no-store",
-          }
-        );
-
-        const payload = (await response.json().catch(() => null)) as
-          | CityWeatherForecast
-          | { error?: string }
-          | null;
-
-        if (activeRequestRef.current !== requestId) {
-          return;
-        }
-
-        if (!response.ok) {
-          const errorMessage =
-            payload && "error" in payload && typeof payload.error === "string"
-              ? payload.error
-              : `Unable to load forecast (HTTP ${response.status}).`;
-          setState({ status: "error", message: errorMessage });
-          return;
-        }
-
-        if (!payload || !("daily" in payload) || !Array.isArray(payload.daily)) {
-          setState({
-            status: "error",
-            message: "Received unexpected forecast data from server.",
-          });
-          return;
-        }
-
-        setState({ status: "success", data: payload });
-      } catch (error) {
-        if (controller.signal.aborted || activeRequestRef.current !== requestId) {
-          return;
-        }
-        const message =
-          error instanceof Error
-            ? error.message
-            : "Network error while loading weather forecast.";
-        setState({ status: "error", message });
-      }
-    }
-
-    void loadForecast();
-
-    return () => {
-      controller.abort();
-    };
-  }, [selectedCityId, retryToken]);
+  const forecastForCity =
+    state.status === "success" && state.data.cityId === selectedCityId
+      ? state.data
+      : null;
 
   return (
     <section aria-labelledby="forecast-heading" className="w-full space-y-4">
@@ -274,9 +211,9 @@ export function WeatherForecast({ selectedCityId }: WeatherForecastProps) {
         >
           7-Day Forecast — {selectedCity.name}
         </h2>
-        {state.status === "success" && (
+        {forecastForCity && (
           <p className="text-xs text-zinc-500 dark:text-zinc-400">
-            {state.data.daily.length} days ({state.data.timezone})
+            {forecastForCity.daily.length} days ({forecastForCity.timezone})
           </p>
         )}
       </div>
@@ -305,7 +242,7 @@ export function WeatherForecast({ selectedCityId }: WeatherForecastProps) {
           <p className="text-xs opacity-90">{state.message}</p>
           <button
             type="button"
-            onClick={() => setRetryToken((prev) => prev + 1)}
+            onClick={onRetry}
             className="min-h-10 rounded-lg border border-red-300 bg-white px-4 py-2 text-xs font-medium text-red-900 transition-colors hover:bg-red-100 dark:border-red-800 dark:bg-red-900/50 dark:text-red-100 dark:hover:bg-red-900"
           >
             Retry
@@ -313,15 +250,15 @@ export function WeatherForecast({ selectedCityId }: WeatherForecastProps) {
         </div>
       )}
 
-      {state.status === "success" && state.data.daily.length === 0 && (
+      {forecastForCity && forecastForCity.daily.length === 0 && (
         <div className="rounded-xl border border-zinc-200 bg-zinc-50 p-6 text-center text-sm text-zinc-600 dark:border-zinc-800 dark:bg-zinc-900/60 dark:text-zinc-400">
           No daily forecast data is currently available for {selectedCity.name}.
         </div>
       )}
 
-      {state.status === "success" && state.data.daily.length > 0 && (
+      {forecastForCity && forecastForCity.daily.length > 0 && (
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {state.data.daily.map((item) => (
+          {forecastForCity.daily.map((item) => (
             <DailyForecastCard key={item.date} item={item} />
           ))}
         </div>
