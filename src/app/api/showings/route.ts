@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { evaluateShowingsForecasts } from "@/lib/showing-deterioration";
 import {
   ShowingValidationError,
   createShowing,
@@ -7,7 +8,8 @@ import {
 
 export async function GET(): Promise<NextResponse> {
   try {
-    const showings = await listUpcomingShowings();
+    const rawShowings = await listUpcomingShowings();
+    const showings = await evaluateShowingsForecasts(rawShowings);
     return NextResponse.json({ showings }, { status: 200 });
   } catch (error) {
     const message =

@@ -7,7 +7,7 @@ import {
   type ShowingsListState,
 } from "@/components/UpcomingShowings";
 import { DEFAULT_CITY_ID } from "@/lib/cities";
-import type { ShowingRow } from "@/lib/supabase/server";
+import type { ShowingWithForecastStatus } from "@/lib/showing-deterioration";
 
 /**
  * Coordinates booking creation and upcoming saved showings on `/showings`.
@@ -37,7 +37,7 @@ export function ShowingsManager() {
           cache: "no-store",
         });
         const payload = (await response.json().catch(() => null)) as
-          | { showings?: ShowingRow[]; error?: string }
+          | { showings?: ShowingWithForecastStatus[]; error?: string }
           | null;
 
         if (controller.signal.aborted) return;
