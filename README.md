@@ -2,6 +2,9 @@
 
 A Next.js, TypeScript, and Supabase web application that helps Greater Toronto Area (GTA) real estate agents plan property showings around local weather conditions, rank optimal two-hour showing windows, save upcoming bookings, and spot when weather deteriorates after booking.
 
+**Live Production Deployment**: [https://showing-day-planner-dun.vercel.app](https://showing-day-planner-dun.vercel.app)  
+Hosted on Vercel (configured to remain available for at least one week after submission).
+
 ## Project Overview
 
 ### Main Features
